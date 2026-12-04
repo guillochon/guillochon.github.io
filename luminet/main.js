@@ -75,6 +75,7 @@ function resetView() {
   // Luminet's viewpoint: 10 degrees above the disk, approaching side on the left
   cam.pos = fromBL(70, Math.cos(80 * Math.PI / 180), Math.PI, S.spin);
   cam.vel = [0, 0, 0];
+  if (rows.length) setSetting('fov', 50);
   lookAtHole();
   markTrace();
 }
@@ -110,9 +111,13 @@ document.addEventListener('mousemove', e => {
 canvas.addEventListener('mousedown', e => { looking = true; lastX = e.clientX; lastY = e.clientY; });
 document.addEventListener('mouseup', () => { looking = false; });
 canvas.addEventListener('wheel', e => {
+  // the wheel zooms (changes the field of view); [ and ] change the flying speed
   e.preventDefault();
-  cam.speedMul = Math.min(16, Math.max(1 / 16, cam.speedMul * Math.exp(-e.deltaY * 0.0015)));
+  setSetting('fov', Math.min(140, Math.max(5, S.fov * Math.exp(e.deltaY * 0.0012))));
 }, { passive: false });
+function changeSpeed(f) {
+  cam.speedMul = Math.min(16, Math.max(1 / 16, cam.speedMul * f));
+}
 
 // touch: one finger looks, two fingers fly forward/back by pinching
 let touches = new Map(), pinch0 = 0;
@@ -148,6 +153,8 @@ document.addEventListener('keydown', e => {
   else if (k === 'l') level(), markTrace();
   else if (k === 'p') setSetting('paused', !S.paused);
   else if (k === 'm') setSetting('mode', S.mode === 'ink' ? 'glow' : 'ink');
+  else if (k === '[') changeSpeed(1 / 1.5);
+  else if (k === ']') changeSpeed(1.5);
   else if (k === 'tab') { e.preventDefault(); document.body.classList.toggle('hide-ui'); }
   else if (e.code === 'Home' || k === '0') resetView();
   else if (k === '?' || k === '/') toggleHelp();
@@ -379,7 +386,7 @@ function updateHud() {
     `${(Math.acos(cth) * 180 / Math.PI).toFixed(1)}° from axis   ` +
     `height ${(cam.pos[2]).toFixed(1)} M\n` +
     `speed ${speed.toFixed(speed < 1 ? 2 : 1)} M/s ×${cam.speedMul.toFixed(2)}   ` +
-    `${W}×${H}   ${fpsAvg.toFixed(0)} fps`;
+    `fov ${S.fov.toFixed(0)}°   ${W}×${H}   ${fpsAvg.toFixed(0)} fps`;
 }
 
 const controls = [
